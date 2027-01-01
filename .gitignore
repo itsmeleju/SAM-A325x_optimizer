@@ -1,0 +1,6 @@
+
+# Added by auto-build.sh
+.auto-build.env
+.env
+*.zip
+noobie_exe.sh

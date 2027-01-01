@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>SAM-A325x_optimizer</title>
+  <script>
+    try {
+      var t = localStorage.getItem("sam_theme");
+      if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span id="statusDot" class="dot" aria-hidden="true"></span>
+      <div class="brand-text">
+        <h1>SAM-A325x</h1>
+        <div class="sub"><span id="statusText">Loading…</span> · <span id="profileBadge">DAILY</span></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="themeToggle"
+              class="icon-btn"
+              type="button"
+              aria-label="Switch theme"
+              title="Switch theme">
+        <svg id="themeIcon"
+             viewBox="0 0 24 24"
+             width="18"
+             height="18"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42
+                   M17.65 17.65l1.42 1.42M2 12h2M20 12h2
+                   M4.93 19.07l1.42-1.42
+                   M17.65 6.35l1.42-1.42"/>
+        </svg>
+      </button>
+      <button id="btnRefresh" class="icon-btn" type="button" title="Refresh status" aria-label="Refresh">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+        </svg>
+      </button>
+      <button id="btnReboot" class="btn btn-sm btn-ghost-warn" type="button">Reboot</button>
+    </div>
+  </header>
+
+  <div id="rebootBanner" class="banner hidden" role="alert">
+    <div>
+      <strong>Reboot required</strong>
+      <div id="rebootReasonText" class="banner-sub">Some saved changes activate after reboot.</div>
+    </div>
+    <button id="btnBannerReboot" class="btn btn-sm btn-warn" type="button">Reboot</button>
+  </div>
+
+  <main class="container">
+    <!-- TAB: HOME / PROFILES -->
+    <section id="tab-home" class="panel active" role="tabpanel" aria-labelledby="nav-home">
+      <div class="card">
+        <div class="card-head">
+          <h2>Power &amp; Memory Profile</h2>
+          <span id="bootBadge" class="pill pill-muted">boot</span>
+        </div>
+        <div class="profile-grid">
+          <button id="prof-battery" class="profile-card ripple" data-profile="battery" type="button">
+            <span class="p-title">Battery</span>
+            <span class="p-desc">Cool &amp; steady · Swap 60 · 3G ZRAM</span>
+          </button>
+          <button id="prof-daily" class="profile-card ripple" data-profile="daily" type="button">
+            <span class="p-title">Daily</span>
+            <span class="p-desc">Balanced · Swap 80 · 3G ZRAM</span>
+          </button>
+          <button id="prof-gaming" class="profile-card ripple" data-profile="gaming" type="button">
+            <span class="p-title">Gaming</span>
+            <span class="p-desc">Snappy · Swap 40 · 4G ZRAM</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Live Telemetry</h2>
+          <span class="pill pill-live">3s poll</span>
+        </div>
+        <div class="meter">
+          <div class="meter-row"><span>RAM Used</span><strong id="ramText">—</strong></div>
+          <div class="bar"><div id="ramBar" class="bar-fill"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-row"><span>ZRAM / Swap Used</span><strong id="swapText">—</strong></div>
+          <div class="bar"><div id="swapBar" class="bar-fill bar-alt"></div></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><span class="k-lbl">Dirty Pages</span><strong id="dirtyText">—</strong></div>
+          <div class="kpi"><span class="k-lbl">CPU L / B</span><strong id="cpuText">—</strong></div>
+          <div class="kpi"><span class="k-lbl">GPU Clock</span><strong id="gpuCurText">—</strong></div>
+          <div class="kpi"><span class="k-lbl">Network CC</span><strong id="netBadge">—</strong></div>
+          <div class="kpi"><span class="k-lbl">eMMC Sched</span><strong id="ioBadge">—</strong></div>
+          <div class="kpi"><span class="k-lbl">ZRAM Algo</span><strong id="zramBadge">—</strong></div>
+        </div>
+        <div class="btn-row">
+          <button id="btnCompact" class="btn btn-sec ripple" type="button">Compact RAM</button>
+          <button id="btnDropCache" class="btn btn-sec ripple" type="button">Drop Cache</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Live Verifier (Action Check)</h2>
+          <button id="btnVerify" class="btn btn-sm btn-primary ripple" type="button">Run Verify</button>
+        </div>
+        <pre id="verifyOut" class="console">Tap "Run Verify" to audit live kernel values against your active profile.</pre>
+      </div>
+    </section>
+
+    <!-- TAB: TUNE -->
+    <section id="tab-tune" class="panel" role="tabpanel" aria-labelledby="nav-tune">
+      <!-- ZRAM -->
+      <div class="card">
+        <div class="card-head">
+          <h2>ZRAM Auto Setup</h2>
+          <span class="pill pill-live">Live / Guarded</span>
+        </div>
+        <div class="form-grid">
+          <label class="field"><span>Disk Size</span>
+            <select id="inZramSize">
+              <option value="2147483648">2 GiB</option>
+              <option value="3221225472">3 GiB (Recommended)</option>
+              <option value="4294967296">4 GiB (Heavy / Gaming)</option>
+              <option value="6442450944">6 GiB (Stock Size)</option>
+            </select>
+          </label>
+          <label class="field"><span>Compressor</span>
+            <select id="inZramAlgo"><option value="lz4">lz4</option></select>
+          </label>
+          <label class="field"><span>Max Streams</span>
+            <input id="inZramStreams" type="number" inputmode="numeric" autocomplete="off" min="1" max="8" value="4" />
+          </label>
+        </div>
+        <button id="btnApplyZram" class="btn btn-primary btn-block ripple" type="button">Apply ZRAM</button>
+      </div>
+
+      <!-- VM -->
+      <div class="card">
+        <div class="card-head">
+          <h2>Virtual Memory</h2>
+          <span class="pill pill-live">Live · No Reboot</span>
+        </div>
+        <label class="field">
+          <span class="row-between">Swappiness <strong id="valSwap">80</strong></span>
+          <input id="inSwap" type="range" min="10" max="160" value="80" />
+        </label>
+        <label class="field">
+          <span class="row-between">VFS Cache Pressure <strong id="valVfs">60</strong></span>
+          <input id="inVfs" type="range" min="20" max="160" value="60" />
+        </label>
+        <div class="form-grid">
+          <label class="field"><span>Dirty (MB)</span><input id="inDirtyMb" type="number" inputmode="numeric" autocomplete="off" min="16" max="256" value="64" /></label>
+          <label class="field"><span>Dirty Bg (MB)</span><input id="inDirtyBgMb" type="number" inputmode="numeric" autocomplete="off" min="4" max="128" value="16" /></label>
+          <label class="field"><span>Expire (cs)</span><input id="inDirtyExpire" type="number" inputmode="numeric" autocomplete="off" min="100" max="6000" value="1500" /></label>
+          <label class="field"><span>Writeback (cs)</span><input id="inDirtyWb" type="number" inputmode="numeric" autocomplete="off" min="100" max="3000" value="500" /></label>
+          <label class="field"><span>Min Free (KB)</span><input id="inMinFree" type="number" inputmode="numeric" autocomplete="off" min="4096" max="65536" value="12288" /></label>
+          <label class="field"><span>Extra Free (KB)</span><input id="inExtraFree" type="number" inputmode="numeric" autocomplete="off" min="0" max="65536" value="24576" /></label>
+          <label class="field"><span>Watermark Scale</span><input id="inWatermark" type="number" inputmode="numeric" autocomplete="off" min="1" max="200" value="15" /></label>
+          <label class="field"><span>Stat Interval (s)</span><input id="inStatInt" type="number" inputmode="numeric" autocomplete="off" min="1" max="60" value="15" /></label>
+        </div>
+        <button id="btnApplyVm" class="btn btn-primary btn-block ripple" type="button">Apply VM Tweaks</button>
+      </div>
+
+      <!-- LMKD Pressure -->
+      <div class="card">
+        <div class="card-head">
+          <h2>Memory Pressure (LMKD)</h2>
+          <span class="pill pill-reboot">Reboot Needed</span>
+        </div>
+        <label class="field"><span>PSI Pressure Profile</span>
+          <select id="inLmkProfile">
+            <option value="battery">Battery — Gentle (100/800 ms)</option>
+            <option value="daily">Daily — Balanced (70/700 ms)</option>
+            <option value="gaming">Gaming — Aggressive (50/500 ms)</option>
+          </select>
+        </label>
+        <div id="lmkInfo" class="hint">LMKD reads ro.lmk.* properties during early boot.</div>
+        <button id="btnApplyLmk" class="btn btn-warn btn-block ripple" type="button">Save LMKD Profile</button>
+      </div>
+
+      <!-- Storage / IO -->
+      <div class="card">
+        <div class="card-head">
+          <h2>eMMC 5.1 &amp; EROFS I/O</h2>
+          <span class="pill pill-live">Live · No Reboot</span>
+        </div>
+        <div class="form-grid">
+          <label class="field"><span>Scheduler</span>
+            <select id="inIoSched"><option value="mq-deadline">mq-deadline</option></select>
+          </label>
+          <label class="field"><span>Read-Ahead (KB)</span>
+            <input id="inReadAhead" type="number" inputmode="numeric" autocomplete="off" min="16" max="1024" value="128" />
+          </label>
+          <label class="field"><span>Queue Depth</span>
+            <input id="inNrReq" type="number" inputmode="numeric" autocomplete="off" min="16" max="512" value="64" />
+          </label>
+        </div>
+        <div class="switch-row">
+          <div>
+            <strong>Post-Boot Drift Guard</strong>
+            <div class="hint">Re-applies settings once after boot if vendor init resets them</div>
+          </div>
+          <label class="switch"><input id="swReapply" type="checkbox" checked /><span></span></label>
+        </div>
+        <button id="btnApplyIo" class="btn btn-primary btn-block ripple" type="button">Apply I/O Settings</button>
+      </div>
+
+      <!-- Network -->
+      <div class="card">
+        <div class="card-head">
+          <h2>Network (BBR)</h2>
+          <span class="pill pill-live">Live · No Reboot</span>
+        </div>
+        <label class="field"><span>TCP Congestion Control</span>
+          <select id="inNetCc"><option value="bbr">bbr</option></select>
+        </label>
+        <div id="netQdiscInfo" class="hint">Active qdisc: —</div>
+        <button id="btnApplyNet" class="btn btn-primary btn-block ripple" type="button">Apply Network</button>
+      </div>
+
+      <!-- GPU -->
+      <div class="card">
+        <div class="card-head">
+          <h2>GPU Frequency Control</h2>
+          <span id="gpuBackendBadge" class="pill pill-muted">detecting</span>
+        </div>
+        <div class="switch-row">
+          <div>
+            <strong>Allow module to tune GPU</strong>
+            <div class="hint">Turn OFF to prevent conflicts with other GPU modules</div>
+          </div>
+          <label class="switch"><input id="swGpu" type="checkbox" /><span></span></label>
+        </div>
+        <div id="gpuControls" class="form-grid disabled-area">
+          <label class="field"><span>Min Freq (MHz)</span><select id="inGpuMin"></select></label>
+          <label class="field"><span>Max Freq (MHz)</span><select id="inGpuMax"></select></label>
+        </div>
+        <button id="btnApplyGpu" class="btn btn-primary btn-block ripple" type="button">Apply GPU Control</button>
+      </div>
+    </section>
+
+    <!-- TAB: INFO / ABOUT -->
+    <section id="tab-info" class="panel" role="tabpanel" aria-labelledby="nav-info">
+      <div class="card">
+        <h2>About SAM-A325x_optimizer</h2>
+        <p class="about-p">Hardware-aware daily, battery, and gaming optimizer built for the Samsung Galaxy A32 4G (MT6769 Helio G80, 6 GB RAM, 128 GB eMMC 5.1, read-only EROFS). Developed by <strong>NoobieThingZ</strong>.</p>
+        <div class="kv-list">
+          <div class="kv"><span>Version</span><strong id="infoVer">v1.0.0</strong></div>
+          <div class="kv"><span>Model</span><strong id="infoModel">—</strong></div>
+          <div class="kv"><span>Device</span><strong id="infoDevice">—</strong></div>
+          <div class="kv"><span>Kernel</span><strong id="infoKernel">—</strong></div>
+          <div class="kv"><span>CMA Total</span><strong id="infoCma">—</strong></div>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-sec ripple" href="https://github.com/itsmeleju/SAM-A325x_optimizer" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="btn btn-sec ripple" href="https://t.me/Bootloopzz" target="_blank" rel="noopener">Telegram</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>GitHub Updates</h2>
+          <button id="btnCheckUpdate" class="btn btn-sm btn-primary ripple" type="button">Check Update</button>
+        </div>
+        <div class="kv-list">
+          <div class="kv"><span>Status</span><strong id="updStatus">Idle</strong></div>
+          <div class="kv"><span>Latest</span><strong id="updLatest">—</strong></div>
+        </div>
+        <pre id="updChangelog" class="console small">Tap "Check Update" to fetch remote release info from GitHub.</pre>
+        <a id="btnDownloadUpdate" class="btn btn-primary btn-block hidden" href="#" target="_blank" rel="noopener">Download Release ZIP</a>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Local Changelog</h2>
+        </div>
+        <pre id="localChangelog" class="console small">Loading…</pre>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" role="tablist" aria-label="Main navigation">
+    <button id="nav-home" class="nav-btn active" data-tab="home" type="button" role="tab" aria-selected="true" aria-controls="tab-home">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>
+      </svg>
+      <span>Home</span>
+    </button>
+    <button id="nav-tune" class="nav-btn" data-tab="tune" type="button" role="tab" aria-selected="false" aria-controls="tab-tune">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/>
+        <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/>
+        <line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2"/>
+      </svg>
+      <span>Tune</span>
+    </button>
+    <button id="nav-info" class="nav-btn" data-tab="info" type="button" role="tab" aria-selected="false" aria-controls="tab-info">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+      </svg>
+      <span>Info</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="rebootModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rebootModalTitle">
+    <div class="modal-card">
+      <h3 id="rebootModalTitle">Reboot Device?</h3>
+      <p>Pending LMKD or ZRAM changes will activate immediately after reboot.</p>
+      <div class="btn-row">
+        <button id="btnCancelReboot" class="btn btn-sec" type="button">Cancel</button>
+        <button id="btnConfirmReboot" class="btn btn-warn" type="button">Reboot Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

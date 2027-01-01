@@ -1,0 +1,7 @@
+id=SAM-A325x_optimizer
+name=SAM-A325x_optimizer
+version=v1.0.0
+versionCode=100
+author=NoobieThingZ
+description=Samsung Galaxy A32 4G (SM-A325x, 6GB RAM, eMMC/EROFS) optimizer with LZ4 ZRAM, VM/LMKD pressure tuning, BBR TCP, eMMC I/O, Helio G80 thermal balance, conflict-safe GPU control, live WebUI, and Action verifier.
+updateJson=https://raw.githubusercontent.com/itsmeleju/SAM-A325x_optimizer/main/update.json
